@@ -18,7 +18,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
-
+const HA_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiI0OWI0ZDY3OTc2ZTM0YjE3ODg2NTdhMDQ5MzcxMDk2ZiIsImlhdCI6MTc5NDE4OTQ3MywiZXhwIjoyMTA5NTQ5NDczfQ.xf5MPcj86VZPqibr-8jyAjmiivQNBrMV9ANhjQrbzPY';   
 const generateDrift = (current, min, max, maxDelta) => {
   const delta = (Math.random() * maxDelta * 2) - maxDelta;
   return Math.max(min, Math.min(max, current + delta));
