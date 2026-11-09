@@ -18,45 +18,13 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
-const HA_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiI0OWI0ZDY3OTc2ZTM0YjE3ODg2NTdhMDQ5MzcxMDk2ZiIsImlhdCI6MTc5NDE4OTQ3MywiZXhwIjoyMTA5NTQ5NDczfQ.xf5MPcj86VZPqibr-8jyAjmiivQNBrMV9ANhjQrbzPY';   
-const generateDrift = (current, min, max, maxDelta) => {
-  const delta = (Math.random() * maxDelta * 2) - maxDelta;
-  return Math.max(min, Math.min(max, current + delta));
-};
+import { useHAWebSocket } from './ha-bridge';
 
-const initialOccupants = [
-  { id: '1', name: 'Ava', device: 'Oura Ring', hr: 72, temp: 98.4, stress: 35 },
-  { id: '2', name: 'Noah', device: 'Wear OS', hr: 68, temp: 98.2, stress: 28 },
-  { id: '3', name: 'Lena', device: 'Bio Patch', hr: 79, temp: 98.7, stress: 42 },
-];
-
-const climatePreset = (stress, hr) => {
-  if (hr > 82 || stress > 62) {
-    return { targetTemp: 68, hvacMode: 'Cooling', lighting: 38, color: '#7dd3fc' };
-  }
-  if (hr < 60) {
-    return { targetTemp: 73, hvacMode: 'Heating', lighting: 62, color: '#fdba74' };
-  }
-  return { targetTemp: 70, hvacMode: 'Balanced', lighting: 80, color: '#fef08a' };
-};
+const HA_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJiOTFlMzJiMTQ1MmU0OWNlOWU3YmEzNzc3MzkzZDVmYyIsImlhdCI6MTc5NDE5MDQ1MiwiZXhwIjoyMTA5NTUwNDUyfQ.aPeadGqGPvVZpxspidxd_mJ7W9GCAL-wgvgjE28B9lk';
 
 export default function App() {
-  const [occupants, setOccupants] = useState(initialOccupants);
-  const [environment, setEnvironment] = useState({
-    targetTemp: 70,
-    currentTemp: 71.2,
-    hvacMode: 'Balanced',
-    lightingIntensity: 80,
-    lightingColor: '#fef08a',
-    humidity: 46,
-  });
-  const [energy, setEnergy] = useState({
-    batteryLevel: 84,
-    gridDraw: 1.4,
-    solarInput: 2.3,
-    mode: 'Off-Peak Reserve',
-    tariff: 'Off-Peak $0.08/kWh',
-  });
+  const { states, connected, callService } = useHAWebSocket(HA_TOKEN);
+
   const [aiSuggestion, setAiSuggestion] = useState('ARK is harmonizing the home environment for calm, comfort, and flow.');
   const [suggestedAction, setSuggestedAction] = useState({
     title: 'Host Patio Dinner',
@@ -65,59 +33,53 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [customApiKey, setCustomApiKey] = useState('');
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setOccupants((prev) =>
-        prev.map((occ) => ({
-          ...occ,
-          hr: generateDrift(occ.hr, 52, 118, 2.2),
-          temp: generateDrift(occ.temp, 97.2, 99.5, 0.12),
-          stress: generateDrift(occ.stress, 10, 88, 4.5),
-        }))
-      );
+  // --- Live HA State ---
+  const occupants = [
+    {
+      id: '1', name: 'Ava', device: 'Oura Ring',
+      hr: parseFloat(states['sensor.oura_alpha_heart_rate']?.state) || 72,
+      temp: parseFloat(states['sensor.oura_alpha_temp']?.state) || 98.4,
+      stress: parseFloat(states['sensor.oura_alpha_stress']?.state) || 35,
+    },
+    {
+      id: '2', name: 'Noah', device: 'Wear OS',
+      hr: parseFloat(states['sensor.watch_beta_heart_rate']?.state) || 68,
+      temp: parseFloat(states['sensor.watch_beta_temp']?.state) || 98.2,
+      stress: parseFloat(states['sensor.watch_beta_stress']?.state) || 28,
+    },
+    {
+      id: '3', name: 'Lena', device: 'Bio Patch',
+      hr: (parseFloat(states['sensor.oura_alpha_heart_rate']?.state) || 72) + 7,
+      temp: (parseFloat(states['sensor.oura_alpha_temp']?.state) || 98.4) + 0.3,
+      stress: (parseFloat(states['sensor.oura_alpha_stress']?.state) || 35) + 7,
+    },
+  ];
 
-      setEnergy((prev) => ({
-        ...prev,
-        solarInput: generateDrift(prev.solarInput, 1.2, 3.7, 0.25),
-        batteryLevel:
-          prev.batteryLevel < 99 && prev.solarInput > 1.5
-            ? Math.min(99, prev.batteryLevel + 0.12)
-            : prev.batteryLevel,
-        gridDraw: generateDrift(prev.gridDraw, 0.1, 2.8, 0.3),
-      }));
-    }, 3000);
+  const environment = {
+    targetTemp: parseFloat(states['input_number.living_room_hvac_target_temp']?.state) || 70,
+    currentTemp: (parseFloat(states['input_number.living_room_hvac_target_temp']?.state) || 70) + 1.2,
+    hvacMode: states['input_select.living_room_hvac_mode']?.state === 'cool' ? 'Cooling'
+      : states['input_select.living_room_hvac_mode']?.state === 'heat' ? 'Heating' : 'Balanced',
+    lightingIntensity: Math.round(((parseFloat(states['input_number.living_room_light_brightness']?.state) || 204) / 255) * 100),
+    lightingColor: states['input_select.living_room_hvac_mode']?.state === 'cool' ? '#7dd3fc'
+      : states['input_select.living_room_hvac_mode']?.state === 'heat' ? '#fdba74' : '#fef08a',
+    humidity: 46,
+  };
 
-    return () => clearInterval(interval);
-  }, []);
+  const energy = {
+    batteryLevel: parseFloat(states['sensor.home_battery']?.state) || 84,
+    gridDraw: parseFloat(states['sensor.grid_draw']?.state) || 1.4,
+    solarInput: parseFloat(states['sensor.solar_array']?.state) || 2.3,
+    mode: 'Off-Peak Reserve',
+    tariff: 'Off-Peak $0.08/kWh',
+  };
 
-  useEffect(() => {
-    const avgStress = occupants.reduce((sum, curr) => sum + curr.stress, 0) / occupants.length;
-    const avgHr = occupants.reduce((sum, curr) => sum + curr.hr, 0) / occupants.length;
-    const nextState = climatePreset(avgStress, avgHr);
-
-    setEnvironment((prev) => ({
-      ...prev,
-      targetTemp: nextState.targetTemp,
-      hvacMode: nextState.hvacMode,
-      lightingIntensity: nextState.lighting,
-      lightingColor: nextState.color,
-      currentTemp:
-        prev.currentTemp > nextState.targetTemp ? prev.currentTemp - 0.08 : prev.currentTemp + 0.08,
-      humidity: 44 + Math.max(0, 18 - avgStress),
-    }));
-  }, [occupants]);
-
+  // --- AI ---
   const fetchKarmicSuggestion = useCallback(async () => {
     setIsGenerating(true);
-
     try {
-      const avgStress = Math.round(
-        occupants.reduce((sum, curr) => sum + curr.stress, 0) / occupants.length
-      );
-      const avgHr = Math.round(
-        occupants.reduce((sum, curr) => sum + curr.hr, 0) / occupants.length
-      );
-
+      const avgStress = Math.round(occupants.reduce((s, c) => s + c.stress, 0) / occupants.length);
+      const avgHr = Math.round(occupants.reduce((s, c) => s + c.hr, 0) / occupants.length);
       const apiKey = customApiKey.trim();
 
       if (!apiKey) {
@@ -142,7 +104,7 @@ export default function App() {
 
       const userQuery = `Current home state: average heart rate ${avgHr} bpm, average stress ${avgStress}%, HVAC mode ${environment.hvacMode}, lighting ${environment.lightingIntensity}%, humidity ${environment.humidity}%. Social energy is moderate.`;
 
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
       const payload = {
         contents: [{ parts: [{ text: userQuery }] }],
         systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -155,15 +117,14 @@ export default function App() {
         body: JSON.stringify(payload),
       });
 
-      if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`API ${response.status}`);
 
       const result = await response.json();
       const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
 
       if (text) {
-        const parsed = JSON.parse(text);
+        const clean = text.replace(/^```(?:json)?\n?/m, '').replace(/\n?```$/m, '').trim();
+        const parsed = JSON.parse(clean);
         setAiSuggestion(parsed.aiMessage || 'Home harmony is steady and in balance.');
         setSuggestedAction({
           title: parsed.actionTitle || 'Evening Reset',
@@ -180,17 +141,15 @@ export default function App() {
     } finally {
       setIsGenerating(false);
     }
-  }, [customApiKey, occupants, environment, environment.humidity, environment.hvacMode, environment.lightingIntensity]);
+  }, [customApiKey, occupants, environment]);
 
   useEffect(() => {
     fetchKarmicSuggestion();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const avgStress = Math.round(
-    occupants.reduce((sum, curr) => sum + curr.stress, 0) / occupants.length
-  );
-  const avgHr = Math.round(occupants.reduce((sum, curr) => sum + curr.hr, 0) / occupants.length);
+  const avgStress = Math.round(occupants.reduce((s, c) => s + c.stress, 0) / occupants.length);
+  const avgHr = Math.round(occupants.reduce((s, c) => s + c.hr, 0) / occupants.length);
 
   return (
     <div className="ark-shell">
@@ -229,8 +188,8 @@ export default function App() {
           </div>
 
           <div className="header-status">
-            <div className="status-pill green">
-              <ShieldCheck size={14} /> SECURE MESH
+            <div className={`status-pill ${connected ? 'green' : 'neutral'}`}>
+              <ShieldCheck size={14} /> {connected ? 'MAINFRAME LINKED' : 'OFFLINE'}
             </div>
             <div className="status-pill neutral">
               <Lock size={14} /> ENCRYPTED LOCAL
@@ -354,9 +313,7 @@ export default function App() {
                 <svg viewBox="0 0 80 80" className="battery-ring">
                   <circle cx="40" cy="40" r="28" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="6" />
                   <circle
-                    cx="40"
-                    cy="40"
-                    r="28"
+                    cx="40" cy="40" r="28"
                     fill="none"
                     stroke="#34d399"
                     strokeWidth="6"
@@ -439,4 +396,4 @@ export default function App() {
       </div>
     </div>
   );
-}
+}   
