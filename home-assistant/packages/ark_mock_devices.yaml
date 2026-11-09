@@ -1,0 +1,169 @@
+# ARK Home Assistant prototype package
+# Include this file with `homeassistant: packages: !include_dir_named packages`
+# in configuration.yaml. These helpers simulate devices; replace their actions
+# with real climate/light services when connecting physical hardware.
+
+input_number:
+  living_room_hvac_target_temp:
+    name: Living Room HVAC Target Temp
+    min: 60
+    max: 85
+    step: 0.5
+    initial: 70
+    unit_of_measurement: "°F"
+  living_room_light_brightness:
+    name: Living Room Light Brightness
+    min: 0
+    max: 255
+    step: 1
+    initial: 204
+  living_room_light_color_temp:
+    name: Living Room Light Color Temperature
+    min: 153
+    max: 500
+    step: 1
+    initial: 370
+    unit_of_measurement: "mired"
+  bedroom_light_brightness:
+    name: Bedroom Light Brightness
+    min: 0
+    max: 255
+    step: 1
+    initial: 128
+  bedroom_light_color_temp:
+    name: Bedroom Light Color Temperature
+    min: 153
+    max: 500
+    step: 1
+    initial: 450
+    unit_of_measurement: "mired"
+  oura_alpha_heart_rate:
+    name: Oura Alpha Heart Rate Input
+    min: 40
+    max: 180
+    step: 1
+    initial: 68
+    unit_of_measurement: "bpm"
+  oura_alpha_temp:
+    name: Oura Alpha Temperature Input
+    min: 95
+    max: 105
+    step: 0.1
+    initial: 98.6
+    unit_of_measurement: "°F"
+  oura_alpha_stress:
+    name: Oura Alpha Stress Input
+    min: 0
+    max: 100
+    step: 1
+    initial: 32
+    unit_of_measurement: "%"
+  watch_beta_heart_rate:
+    name: Watch Beta Heart Rate Input
+    min: 40
+    max: 180
+    step: 1
+    initial: 72
+    unit_of_measurement: "bpm"
+  watch_beta_temp:
+    name: Watch Beta Temperature Input
+    min: 95
+    max: 105
+    step: 0.1
+    initial: 98.4
+    unit_of_measurement: "°F"
+  watch_beta_stress:
+    name: Watch Beta Stress Input
+    min: 0
+    max: 100
+    step: 1
+    initial: 45
+    unit_of_measurement: "%"
+  solar_array_power:
+    name: Solar Array Power
+    min: 0
+    max: 20
+    step: 0.1
+    initial: 2.1
+    unit_of_measurement: "kW"
+  home_battery_level:
+    name: Home Battery Level
+    min: 0
+    max: 100
+    step: 1
+    initial: 84
+    unit_of_measurement: "%"
+  grid_draw_power:
+    name: Grid Draw Power
+    min: 0
+    max: 30
+    step: 0.1
+    initial: 0
+    unit_of_measurement: "kW"
+
+input_select:
+  living_room_hvac_mode:
+    name: Living Room HVAC Mode
+    options:
+      - off
+      - heat
+      - cool
+      - auto
+    initial: cool
+
+input_button:
+  simulate_cough:
+    name: Simulate Cough
+  simulate_light_sleep:
+    name: Simulate Light Sleep
+
+template:
+  - sensor:
+      - name: Oura Alpha Heart Rate
+        unique_id: ark_oura_alpha_heart_rate
+        state: "{{ states('input_number.oura_alpha_heart_rate') }}"
+        unit_of_measurement: "bpm"
+        device_class: heart_rate
+      - name: Oura Alpha Temp
+        unique_id: ark_oura_alpha_temp
+        state: "{{ states('input_number.oura_alpha_temp') }}"
+        unit_of_measurement: "°F"
+        device_class: temperature
+      - name: Oura Alpha Stress
+        unique_id: ark_oura_alpha_stress
+        state: "{{ states('input_number.oura_alpha_stress') }}"
+        unit_of_measurement: "%"
+      - name: Watch Beta Heart Rate
+        unique_id: ark_watch_beta_heart_rate
+        state: "{{ states('input_number.watch_beta_heart_rate') }}"
+        unit_of_measurement: "bpm"
+        device_class: heart_rate
+      - name: Watch Beta Temp
+        unique_id: ark_watch_beta_temp
+        state: "{{ states('input_number.watch_beta_temp') }}"
+        unit_of_measurement: "°F"
+        device_class: temperature
+      - name: Watch Beta Stress
+        unique_id: ark_watch_beta_stress
+        state: "{{ states('input_number.watch_beta_stress') }}"
+        unit_of_measurement: "%"
+      - name: Living Room Current Temp
+        unique_id: ark_living_room_current_temp
+        state: "71.5"
+        unit_of_measurement: "°F"
+        device_class: temperature
+      - name: Solar Array Power
+        unique_id: ark_solar_array_power_sensor
+        state: "{{ states('input_number.solar_array_power') }}"
+        unit_of_measurement: "kW"
+        device_class: power
+      - name: Home Battery Level
+        unique_id: ark_home_battery_level_sensor
+        state: "{{ states('input_number.home_battery_level') }}"
+        unit_of_measurement: "%"
+        device_class: battery
+      - name: Grid Draw Power
+        unique_id: ark_grid_draw_power_sensor
+        state: "{{ states('input_number.grid_draw_power') }}"
+        unit_of_measurement: "kW"
+        device_class: power

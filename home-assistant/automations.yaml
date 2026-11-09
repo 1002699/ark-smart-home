@@ -1,0 +1,129 @@
+- id: thermal_harmony_stress
+  alias: "Thermal Harmony - Stress Response"
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.oura_alpha_stress
+      above: 60
+    - trigger: numeric_state
+      entity_id: sensor.watch_beta_stress
+      above: 60
+  actions:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_hvac_target_temp
+      data:
+        value: 68
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_brightness
+      data:
+        value: 102
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_color_temp
+      data:
+        value: 500
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.living_room_hvac_mode
+      data:
+        option: cool
+  mode: single
+
+- id: thermal_harmony_rest
+  alias: "Thermal Harmony - Rest Mode"
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.oura_alpha_heart_rate
+      below: 60
+  actions:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_hvac_target_temp
+      data:
+        value: 72
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_brightness
+      data:
+        value: 153
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_color_temp
+      data:
+        value: 300
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.living_room_hvac_mode
+      data:
+        option: heat
+  mode: single
+
+- id: wake_sequence
+  alias: "Wake Sequence - Light Sleep"
+  triggers:
+    - trigger: state
+      entity_id: input_button.simulate_light_sleep
+  actions:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.bedroom_light_brightness
+      data:
+        value: 80
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.bedroom_light_color_temp
+      data:
+        value: 350
+    - delay: "00:00:30"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_hvac_target_temp
+      data:
+        value: 72
+    - delay: "00:00:15"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_brightness
+      data:
+        value: 128
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_color_temp
+      data:
+        value: 370
+  mode: single
+
+- id: cough_response
+  alias: "Cough Response - Acoustic Health"
+  triggers:
+    - trigger: state
+      entity_id: input_button.simulate_cough
+  actions:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_brightness
+      data:
+        value: 64
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_color_temp
+      data:
+        value: 450
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_hvac_target_temp
+      data:
+        value: 70
+    - delay: "00:01:00"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_brightness
+      data:
+        value: 102
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.living_room_light_color_temp
+      data:
+        value: 400
+  mode: single
