@@ -11,7 +11,9 @@ export function useHAConnection() {
     try {
       const response = await fetch('/api/ha/states', { cache: 'no-store' });
       const result = await response.json();
+
       if (!response.ok) throw new Error(result.error || 'Home Assistant is unavailable');
+
       setStates(result.states || {});
       setConnected(true);
       setError('');
@@ -33,11 +35,22 @@ export function useHAConnection() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ domain, service, entity_id: entityId, data }),
     });
+
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Home Assistant service call failed');
+
     await refresh();
     return result;
   }, [refresh]);
-
-  return { states, connected, error, refresh, callService };
-}
+  const fetchRecommendation = useCallback(async (avgStress, avgHr, mode, brightness) => {
+    const response = await fetch('/api/ai/recommend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ avgStress, avgHr, mode, brightness }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'AI unavailable');
+    return result.recommendation;
+  }, []);   
+return { states, connected, error, refresh, callService, fetchRecommendation };   
+}   
